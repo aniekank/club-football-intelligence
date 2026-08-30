@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, CardHeader, Figure, Crest, LiveDot, EmptyState } from '@/components/ui';
+import { Card, CardHeader, Figure, Crest, LiveDot, EmptyState, GlobalScope } from '@/components/ui';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { LocalTime } from '@/components/ui/LocalTime';
 import { cn } from '@/lib/cn';
@@ -43,7 +43,14 @@ export function MatchdayPanel({ day, suffix }: { day: Matchday; suffix: string }
   return (
     <Card className="lit-edge">
       <CardHeader
-        eyebrow={<DayLabel day={day} />}
+        // The day leads; the scope pill rides beside it because this panel,
+        // like the globe above it, deliberately ignores the league switcher.
+        eyebrow={
+          <span className="flex flex-wrap items-center gap-2">
+            <DayLabel day={day} />
+            <GlobalScope />
+          </span>
+        }
         title={
           dense
             ? `${day.matches.length} matches across ${day.competitions} competitions`
