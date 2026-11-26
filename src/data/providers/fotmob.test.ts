@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { buildSnapshot } from './fotmob';
 import { checkSnapshot } from '@/domain/schema';
 
@@ -6,6 +6,22 @@ import { checkSnapshot } from '@/domain/schema';
  * Hermetic adapter tests — no network. They encode the bugs the live probe
  * caught, so a refactor cannot quietly reintroduce them.
  */
+
+/**
+ * Hermetic means the clock too. Match detail is only fetched for matches
+ * inside a rolling window back from `Date.now()`, and every fixture here
+ * kicks off on 2026-09-16. Against the real clock that match aged out of the
+ * window in October and the club-colours test began failing with no code
+ * change. Pin "now" just after the fixtures. Only `Date` is faked, so the
+ * adapter's async concurrency still runs on real timers.
+ */
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-09-20T12:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const team = (id: number, name: string) => ({ id: String(id), name, shortName: name });
 
