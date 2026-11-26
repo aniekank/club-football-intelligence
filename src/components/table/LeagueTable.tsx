@@ -19,8 +19,8 @@ import type { Competition, StandingRow, Team, ZoneKind } from '@/domain/types';
  *    label in its status column, and a legend sits beneath the table.
  *  • Figures are mono and tabular, so columns stay in vertical register and a
  *    score ticking over never reflows the row.
- *  • Progressive disclosure by breakpoint: rank, club, played, goal difference
- *    and points are always visible; W/D/L, goals, form and the model columns
+ *  • Progressive disclosure by breakpoint: rank, club, goal difference
+ *    and points are always visible; played, W/D/L, goals, form and the model columns
  *    appear as the viewport allows. The table scrolls inside its own container
  *    so the page body never scrolls sideways.
  *  • Tiebreaker notes are footnoted ONLY where a neighbour is level on points.
@@ -185,7 +185,13 @@ export function LeagueTable({
             deep ? 'w-full' : 'w-full max-w-[68rem]',
             // Only the full table: the compact sidebar variant is 8 rows and
             // never outruns its own header.
-            !compact && 'table-sticky-head min-w-[42rem]',
+            //
+            // The 42rem floor applies from `sm` up. On a phone it pushed points,
+            // goal difference and the title odds off-screen behind a sideways
+            // scroll nobody discovered, leaving a table of rank and club name.
+            // Every column below `sm` is already one a phone can carry (W/D/L,
+            // goals, form and relegation are hidden there), so the table fits.
+            !compact && 'table-sticky-head sm:min-w-[42rem]',
           )}
         >
           <caption className="sr-only">
@@ -193,22 +199,22 @@ export function LeagueTable({
           </caption>
           <thead>
             <tr className="border-b border-border text-2xs uppercase tracking-caps text-ink-muted">
-              <Th className="w-10 pl-3 text-left">#</Th>
+              <Th className="w-[2rem] pl-3 text-left sm:w-10">#</Th>
               {/* Club carries a width so the slack DISTRIBUTES.
                   Left flexible it is the only column without one, so it absorbs
                   every spare pixel — which was invisible at fifteen columns and
                   left a 700px gulf between the club name and its points once
                   the table was cut to eight. With every column sized, the
                   browser scales them proportionally instead. */}
-              <Th className="w-[18rem] text-left">{competition.nationalTeams ? 'Team' : 'Club'}</Th>
-              <Col k="played" label="Pl" className="w-10" />
+              <Th className="text-left sm:w-[18rem]">{competition.nationalTeams ? 'Team' : 'Club'}</Th>
+              <Col k="played" label="Pl" className="hidden w-10 sm:table-cell" />
               {deep ? <Col k="wins" label="W" className="hidden w-10 sm:table-cell" /> : null}
               {deep ? <Th className="hidden w-10 sm:table-cell">D</Th> : null}
               {deep ? <Th className="hidden w-10 sm:table-cell">L</Th> : null}
               {deep ? <Th className="hidden w-[3rem] lg:table-cell">GF</Th> : null}
               {deep ? <Th className="hidden w-[3rem] lg:table-cell">GA</Th> : null}
-              <Col k="goalDifference" label="GD" className="w-[3rem]" />
-              <Col k="points" label="Pts" className="w-[3rem] font-bold text-ink" />
+              <Col k="goalDifference" label="GD" className="w-[2.5rem] sm:w-[3rem]" />
+              <Col k="points" label="Pts" className="w-[2.5rem] font-bold text-ink sm:w-[3rem]" />
               {hasXG && deep ? (
                 <Col k="xGFor" label="xG" className="hidden w-[4rem] xl:table-cell" title="Expected goals for" />
               ) : null}
@@ -217,10 +223,10 @@ export function LeagueTable({
               ) : null}
               {compact ? null : <Th className="hidden w-[8rem] md:table-cell text-left">Form</Th>}
               {hasModel ? (
-                <Col k="titleProbability" label={topLabel} title={topTitle} className="w-[5rem]" />
+                <Col k="titleProbability" label={topLabel} title={topTitle} className="w-[3.5rem] sm:w-[5rem]" />
               ) : null}
               {hasModel && groupOdds ? (
-                <Th className="w-[5rem]" title={`Chance of qualifying: ${competition.qualification?.prize ?? 'next stage'}`}>
+                <Th className="w-[3.5rem] sm:w-[5rem]" title={`Chance of qualifying: ${competition.qualification?.prize ?? 'next stage'}`}>
                   Qualify
                 </Th>
               ) : null}
@@ -268,7 +274,9 @@ export function LeagueTable({
                       {team ? (
                         <Link
                           href={`/teams/${team.id}${suffix}`}
-                          className="min-w-0 rounded-sm underline-offset-2 hover:underline"
+                          // Capped on phones so a long name truncates instead
+                          // of widening the table past the screen.
+                          className="flex min-w-0 max-w-[9.5rem] rounded-sm underline-offset-2 hover:underline sm:max-w-none"
                         >
                           <TeamLabel
                             name={team.shortName}
@@ -302,7 +310,7 @@ export function LeagueTable({
                     </div>
                   </td>
 
-                  <Td>{int(row.played)}</Td>
+                  <Td className="hidden sm:table-cell">{int(row.played)}</Td>
                   {deep ? <Td className="hidden sm:table-cell">{int(row.won)}</Td> : null}
                   {deep ? <Td className="hidden sm:table-cell">{int(row.drawn)}</Td> : null}
                   {deep ? <Td className="hidden sm:table-cell">{int(row.lost)}</Td> : null}

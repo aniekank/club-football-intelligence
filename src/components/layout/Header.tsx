@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { ThemeToggle } from './ThemeToggle';
 import { SeasonPicker } from './SeasonPicker';
+import { MobileMenu } from './MobileMenu';
+import { SECTIONS } from './sections';
 import { LiveDot } from '@/components/ui';
 import type { Edition } from '@/data/editions';
 
@@ -39,16 +41,9 @@ export function Header({
           a section link that needs a nudge to reach is a minor cost, a control
           you cannot see at all is not. */}
         <nav className="scroll-x ml-2 hidden min-w-0 flex-1 items-center gap-1 md:flex" aria-label="Main">
-          <NavLink href="/">Today</NavLink>
-          <NavLink href="/table">Table</NavLink>
-          <NavLink href="/fixtures">Fixtures</NavLink>
-          <NavLink href="/players">Players</NavLink>
-          <NavLink href="/explore">Explore</NavLink>
-          <NavLink href="/transfers">Transfers</NavLink>
-          <NavLink href="/season">Season</NavLink>
-          <NavLink href="/rankings">Rankings</NavLink>
-          <NavLink href="/edge">Betting Edge</NavLink>
-          <NavLink href="/ask">Ask</NavLink>
+          {SECTIONS.map((s) => (
+            <NavLink key={s.href} href={s.href}>{s.label}</NavLink>
+          ))}
         </nav>
 
         {/*
@@ -85,7 +80,12 @@ export function Header({
               <span className="figure">{liveCount}</span> live
             </Link>
           ) : null}
-          <ThemeToggle />
+          <MobileMenu activeId={activeId} />
+          {/* On phones the theme control moves into the menu panel: beside the
+              Menu button it ran off the right edge of a 375px screen. */}
+          <div className="hidden md:block">
+            <ThemeToggle />
+          </div>
         </div>
       </div>
 
