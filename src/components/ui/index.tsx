@@ -164,6 +164,85 @@ export function EstimateMark() {
   );
 }
 
+// ── Scope ───────────────────────────────────────────────────────────────────
+
+/**
+ * Which football a section is talking about.
+ *
+ * The home page holds both kinds of section at the same volume: some follow
+ * the competition the reader picked, some are deliberately about everywhere.
+ * That distinction used to live in a muted eyebrow, and it was missed — a
+ * reader who clicked a country and watched the globe not change concluded the
+ * switcher was broken, when the switcher had worked and the globe is
+ * league-agnostic on purpose. So the scope is declared in one pill vocabulary:
+ * a globe for everywhere, the active competition's accent dot for a scoped
+ * section. Having read either one, the reader can read the other.
+ */
+function ScopePill({
+  children, title, className,
+}: {
+  children: ReactNode;
+  title: string;
+  className?: string;
+}) {
+  return (
+    <span
+      title={title}
+      className={cn(
+        'inline-flex items-center gap-[0.375rem] rounded-pill border border-border-subtle bg-surface-2/60',
+        'px-2 py-[0.1875rem] text-2xs font-semibold uppercase tracking-caps',
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** A section about football everywhere, and deliberately so. */
+export function GlobalScope({ className }: { className?: string }) {
+  return (
+    <ScopePill
+      title="Every competition loaded — deliberately not filtered by the league switcher"
+      className={cn('text-ink-secondary', className)}
+    >
+      <svg
+        viewBox="0 0 12 12"
+        width="11"
+        height="11"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.1" />
+        <ellipse cx="6" cy="6" rx="2" ry="4.5" stroke="currentColor" strokeWidth="0.9" />
+        <path d="M1.5 6h9" stroke="currentColor" strokeWidth="0.9" />
+      </svg>
+      Across every competition
+    </ScopePill>
+  );
+}
+
+/**
+ * A section that follows the league switcher, wearing the active competition's
+ * accent — so switching country changes this pill's colour as well as its
+ * name, and the click visibly lands.
+ */
+export function CompetitionScope({ name, className }: { name: string; className?: string }) {
+  return (
+    <ScopePill
+      title="Follows the competition selected in the league switcher"
+      className={cn('text-ink', className)}
+    >
+      <span
+        aria-hidden="true"
+        className="h-[0.375rem] w-[0.375rem] shrink-0 rounded-full bg-[var(--comp-active)]"
+      />
+      Scoped to {name}
+    </ScopePill>
+  );
+}
+
 // ── Form ────────────────────────────────────────────────────────────────────
 
 /**

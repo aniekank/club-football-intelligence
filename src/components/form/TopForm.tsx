@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, CardHeader, Figure, Crest, TeamLabel, FormRun } from '@/components/ui';
+import { Card, CardHeader, Figure, Crest, TeamLabel, FormRun, GlobalScope } from '@/components/ui';
 import { entitySuffix } from '@/lib/entityLink';
 import { FORM_MATCHES, WINDOW_DAYS, type TeamForm, type PlayerForm } from '@/analytics/form';
 
@@ -30,8 +30,11 @@ export function TopForm({
 
   return (
     <Card>
+      {/* The scope is a pill rather than a caption: this module ignores the
+          league switcher on purpose, and a muted eyebrow was not carrying
+          that message. */}
       <CardHeader
-        eyebrow="Across every competition"
+        eyebrow={<GlobalScope />}
         title="Top form"
         description={`Clubs over their last ${FORM_MATCHES} matches in any competition; players over the last ${WINDOW_DAYS} days.`}
       />

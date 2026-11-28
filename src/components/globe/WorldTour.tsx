@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Globe, type GlobePoint } from './Globe';
-import { Figure, Crest, LiveDot } from '@/components/ui';
+import { Figure, Crest, LiveDot, GlobalScope } from '@/components/ui';
 import { LocalTime } from '@/components/ui/LocalTime';
 import { cn } from '@/lib/cn';
 import { pct } from '@/lib/format';
@@ -118,6 +118,15 @@ export function WorldTour({ stops, suffix }: { stops: TourStop[]; suffix: string
         </div>
 
         <div className="flex min-w-0 flex-col justify-between">
+          {/* The scope, stated before any stop. The card below names a
+              different competition every three seconds, and without this the
+              one it happens to be showing reads as the one the page is scoped
+              to — which is exactly the misreading that got the league switcher
+              reported as broken. Outside the live region: it never changes,
+              so it should never be announced. */}
+          <p className="px-5 pt-4">
+            <GlobalScope />
+          </p>
           {/* Polite, atomic: a screen reader is told the whole new stop once,
               rather than being read six separate field changes. */}
           <div aria-live="polite" aria-atomic="true" className="flex min-w-0 flex-1 flex-col justify-center p-5">

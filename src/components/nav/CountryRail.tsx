@@ -101,7 +101,14 @@ export function CountryRail({
             className={cn(
               'group relative flex shrink-0 flex-col items-center gap-1 rounded-md px-2 py-2',
               'transition-colors duration-fast ease-standard',
-              active ? 'bg-surface-2' : 'hover:bg-surface-2/60',
+              // The wash is the competition's own accent, not a neutral grey —
+              // the same treatment the international bar and division strip
+              // give their active entry. A grey highlight here read as hover
+              // state, and the owner of this product clicked a country and
+              // concluded the switcher was broken.
+              active
+                ? 'bg-[color-mix(in_oklab,var(--comp-active)_16%,transparent)]'
+                : 'hover:bg-surface-2/60',
             )}
           >
             {/* The active marker is a bar in the competition's own accent,
@@ -111,7 +118,7 @@ export function CountryRail({
               aria-hidden="true"
               className={cn(
                 'absolute rounded-pill bg-[var(--comp-active)] transition-opacity duration-normal ease-standard',
-                'inset-x-2 bottom-0 h-[2px] lg:inset-x-auto lg:bottom-auto lg:left-0 lg:top-2 lg:h-[calc(100%-1rem)] lg:w-[2px]',
+                'inset-x-2 bottom-0 h-[3px] lg:inset-x-auto lg:bottom-auto lg:left-0 lg:top-2 lg:h-[calc(100%-1rem)] lg:w-[3px]',
                 active ? 'opacity-100' : 'opacity-0',
               )}
             />

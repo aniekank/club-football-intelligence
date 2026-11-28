@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { currentSite } from '@/server/site';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/AppShell';
-import { Figure, Skeleton } from '@/components/ui';
+import { CompetitionScope, Figure, Skeleton } from '@/components/ui';
 import { generateInsights, generateBriefing } from '@/ai/narratives';
 import { narrativeContext } from '@/server/narrative';
 import { WorldTourPanel } from '@/components/globe/WorldTourPanel';
@@ -177,6 +177,19 @@ export default function HomePage({
               That is the whole job: not to inform, but to be worth a click.
             */}
           <Rail label="Where to next" count={5}>
+            {/*
+              Where the country click lands, said out loud.
+
+              These doors DO follow the league switcher — the table door's
+              eyebrow, the briefing headline, the season leader all re-scope —
+              but each change is one word swapping for another, and a reader
+              who clicked England while looking at the globe saw nothing move.
+              The pill names the scope and wears the active accent, so
+              switching competition changes its colour as well as its text.
+            */}
+            <p>
+              <CompetitionScope name={competition.name} />
+            </p>
             <Door
               href={`/season${seasonSuffix}`}
               eyebrow={`${(forecast?.runs ?? 8000).toLocaleString()} simulated seasons`}
