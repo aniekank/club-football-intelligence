@@ -52,10 +52,15 @@ const num = (v: unknown): number | null => {
  * `won: ["10"]`, `season_won: ["2023/2024,2022/2023,..."]` — with the seasons
  * as one comma-joined string inside that array. Unwrapping it in one place
  * keeps the shape out of everything downstream.
+ *
+ * The feed has since moved to plain scalars — `won: 14`,
+ * `seasonsWon: "2025/2026,..."` — so both shapes are accepted. Reading only
+ * the old one made every count fall back to zero.
  */
-const first = (v: unknown): string | null =>
-  Array.isArray(v) ? (typeof v[0] === 'string' ? v[0] : null)
-    : typeof v === 'string' ? v : null;
+const first = (v: unknown): string | null => {
+  const x = Array.isArray(v) ? v[0] : v;
+  return typeof x === 'string' ? x : typeof x === 'number' ? String(x) : null;
+};
 
 interface FmClub {
   history?: {
@@ -83,7 +88,7 @@ function mapTrophies(raw: Record<string, unknown>[] | undefined): ClubTrophy[] {
   return (raw ?? []).flatMap((t) => {
     const name = first(t.name);
     if (!name) return [];
-    const seasons = (first(t.season_won) ?? '')
+    const seasons = (first(t.seasonsWon) ?? first(t.season_won) ?? '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
