@@ -39,6 +39,24 @@ const raw = {
 };
 
 describe('club history mapping', () => {
+  it('reads the current scalar trophy shape (live PSG response, Nov 2026)', () => {
+    // The feed moved from `won: ['10']` / `season_won` to plain numbers and
+    // `seasonsWon`. Reading only the old shape made every count zero.
+    const h = mapClubHistory('9847', {
+      history: {
+        trophyList: [
+          { name: 'Ligue 1', leagueId: '53', won: 14, runnerup: 9, seasonsWon: '2025/2026,2024/2025', seasonsRunnerup: '2020/2021' },
+          { name: 'FIFA Club World Cup', leagueId: '78', won: 0, runnerup: 1, seasonsWon: '', seasonsRunnerup: '2025 USA' },
+        ],
+      },
+    });
+    const league = h.trophies.find((t) => t.competitionName === 'Ligue 1')!;
+    expect(league.won).toBe(14);
+    expect(league.runnerUp).toBe(9);
+    expect(league.seasons).toEqual(['2025/2026', '2024/2025']);
+    expect(h.trophies.find((t) => t.competitionName === 'FIFA Club World Cup')!.won).toBe(0);
+  });
+
   it('unwraps the single-element arrays the trophy list uses', () => {
     const h = mapClubHistory('8456', raw);
     const league = h.trophies.find((t) => t.competitionName === 'Premier League')!;
