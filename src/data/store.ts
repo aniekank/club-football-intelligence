@@ -1,6 +1,7 @@
 import type {
   DatasetSnapshot, ID, Match, Player, PlayerStats, StandingRow, Team,
 } from '@/domain/types';
+import { appNow } from './clock';
 
 /**
  * The snapshot store.
@@ -208,7 +209,7 @@ export function getFinishedMatches(): Match[] {
 
 /** Upcoming fixtures in kickoff order. */
 export function getUpcomingMatches(limit = 20): Match[] {
-  const now = Date.now();
+  const now = appNow();
   return getMatches()
     .filter((m) => m.status === 'SCHEDULED' && Date.parse(m.kickoff) >= now)
     .sort((a, b) => a.kickoff.localeCompare(b.kickoff))

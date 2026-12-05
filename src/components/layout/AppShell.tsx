@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { LiveFeedNotice } from './LiveFeedNotice';
 import { currentSite } from '@/server/site';
 import { CountryRail } from '@/components/nav/CountryRail';
 import { InternationalBar } from '@/components/nav/InternationalBar';
@@ -62,6 +63,8 @@ export function AppShell({
           activeEditionKey={activeEditionKey}
         />
       </Suspense>
+
+      <LiveFeedNotice />
 
       {/*
         Rail and content sit side by side from `lg`. Below that the rail

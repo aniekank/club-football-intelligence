@@ -9,6 +9,8 @@ import {
 } from './editions';
 import { buildFromEdition, type StatsBombEdition } from './providers/statsbomb';
 import type { DatasetSnapshot } from '@/domain/types';
+import { FROZEN_DIR, asFrozen, frozenLabel, liveFeedEnabled } from './frozen';
+import { markFrozenAt } from './clock';
 
 /**
  * Snapshot bootstrap and refresh.
@@ -73,7 +75,7 @@ export interface LoadStatus {
   startedAt: string;
   /** Per-competition state, for the health endpoint and the UI banner. */
   competitions: Record<string, {
-    state: 'pending' | 'ready' | 'failed' | 'stale-cache';
+    state: 'pending' | 'ready' | 'failed' | 'stale-cache' | 'frozen';
     error?: string;
     fetchedAt?: string;
   }>;
@@ -118,6 +120,58 @@ async function readCache(key: string): Promise<DatasetSnapshot | null> {
   }
 }
 
+/** A committed frozen snapshot (src/data/frozen/<key>.json.gz), or null. */
+async function readFrozen(key: string): Promise<DatasetSnapshot | null> {
+  const node = await nodeFs();
+  if (!node) return null;
+  try {
+    const zlib = await import(/* webpackIgnore: true */ 'node:zlib');
+    const file = node.path.join(process.cwd(), ...FROZEN_DIR, `${key}.json.gz`);
+    const raw = (zlib.default ?? zlib).gunzipSync(await node.fs.readFile(file)).toString('utf8');
+    const parsed = JSON.parse(raw) as DatasetSnapshot;
+    return checkSnapshot(parsed).ok ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Serve the frozen copy of one competition. Runs the season model on it, so
+ * the projections read "from where the season stood on the freeze date".
+ */
+async function serveFrozen(key: string, why?: string): Promise<boolean> {
+  const frozen = await readFrozen(key);
+  if (!frozen) return false;
+  const label = frozenLabel(frozen.meta.fetchedAt);
+  const snapshot = asFrozen(
+    frozen,
+    why
+      ? `Live feed unavailable (${why}); showing the season as it stood on ${label}.`
+      : `Live data is paused; showing the season as it stood on ${label}.`,
+  );
+  // Same enrichment as a live load, run once: the forecast feeds both the
+  // standings probabilities and the season page.
+  const { teams, leagueAvgGoals } = rateTeams(snapshot);
+  const forecast = simulateSeason(snapshot, teams, { goalModel: { leagueAvgGoals } });
+  const byTeam = new Map(forecast.forecasts.map((f) => [f.teamId, f]));
+  setSnapshot({
+    ...snapshot,
+    teams,
+    standings: snapshot.standings.map((row) => {
+      const f = byTeam.get(row.teamId);
+      return f
+        ? { ...row, titleProbability: f.winTitle, top4Probability: f.top4, relegationProbability: f.relegation }
+        : row;
+    }),
+  }, key);
+  setForecast(key, forecast);
+  markFrozenAt(frozen.meta.fetchedAt);
+  loadStatus().competitions[key] = {
+    state: 'frozen', error: why, fetchedAt: frozen.meta.fetchedAt,
+  };
+  return true;
+}
+
 // ── Enrichment ──────────────────────────────────────────────────────────────
 
 /**
@@ -156,6 +210,19 @@ export async function loadOne(competitionId: string): Promise<boolean> {
   const key = snapshotKey(competitionId);
   const status = loadStatus();
   status.competitions[key] = { state: 'pending' };
+
+  // Live feed off: serve the frozen season without calling the upstream at all.
+  if (!liveFeedEnabled()) {
+    if (getCachedSnapshot(key)) {
+      // Already serving; nothing to refresh. Restore the state pending wiped.
+      const snap = getCachedSnapshot(key);
+      status.competitions[key] = { state: 'frozen', fetchedAt: snap?.meta.fetchedAt };
+      return true;
+    }
+    if (await serveFrozen(key)) return true;
+    status.competitions[key] = { state: 'failed', error: 'live feed off and no frozen snapshot' };
+    return false;
+  }
 
   try {
     const raw = await loadCompetition(competitionId);
@@ -220,6 +287,9 @@ export async function loadOne(competitionId: string): Promise<boolean> {
         };
         return true;
       }
+      // No disk cache (Render's disk is wiped on every deploy): the committed
+      // frozen copy is the last line before an empty competition.
+      if (await serveFrozen(key, message)) return true;
     }
 
     status.competitions[key] = { state: 'failed', error: message };
@@ -304,6 +374,8 @@ export async function bootstrap(): Promise<void> {
 
 function scheduleRefresh(): void {
   if (G.__cfiRefreshTimer) clearTimeout(G.__cfiRefreshTimer);
+  // Frozen data has nothing to refresh, and the upstream is not to be called.
+  if (!liveFeedEnabled()) return;
 
   const anyLive = COMPETITIONS.some((c) => {
     const snap = getCachedSnapshot(snapshotKey(c.id));

@@ -22,6 +22,11 @@ services:
         value: "22.11.0"
       - key: DATA_SOURCE
         value: fotmob
+      # FotMob has rejected unsigned requests (HTTP 401) since 2026-12-02. With
+      # the feed off the site serves the season frozen at 26 Nov 2026 from
+      # src/data/frozen and never calls the upstream. "on" retries it.
+      - key: LIVE_FEED
+        value: "off"
       # Render injects the deployed commit automatically; /api/health echoes it
       # so we can prove which build is actually live (Phase 0).
       - key: RENDER_GIT_COMMIT
@@ -46,6 +51,11 @@ services:
         value: "22.11.0"
       - key: DATA_SOURCE
         value: fotmob
+      # FotMob has rejected unsigned requests (HTTP 401) since 2026-12-02. With
+      # the feed off the site serves the season frozen at 26 Nov 2026 from
+      # src/data/frozen and never calls the upstream. "on" retries it.
+      - key: LIVE_FEED
+        value: "off"
       - key: RENDER_GIT_COMMIT
         sync: false
       - key: ODDS_API_KEY

@@ -15,6 +15,7 @@ import { allSnapshots } from '@/data/store';
 import { resolveActive } from '@/server/active';
 import { pct } from '@/lib/format';
 import { entitySuffix } from '@/lib/entityLink';
+import { appNowISO, frozenAt } from '@/data/clock';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,7 +52,7 @@ export default function HomePage({
    */
   const everySnapshot = allSnapshots();
   const formTeams = topFormTeams(everySnapshot, 6);
-  const formPlayers = topFormPlayers(everySnapshot, new Date().toISOString(), 6);
+  const formPlayers = topFormPlayers(everySnapshot, appNowISO(), 6);
 
   /**
    * Today, across EVERY competition rather than the active one.
@@ -68,7 +69,9 @@ export default function HomePage({
     ? snapshot?.teams.find((t) => t.id === leaderForecast.teamId)?.shortName
     : undefined;
 
-  const today = new Date().toISOString().slice(0, 10);
+  // The freeze date while frozen data is serving, so 'today' is never a day
+  // the snapshot knows nothing about.
+  const today = appNowISO().slice(0, 10);
   /**
    * `?date=` lets a reader stand on any matchday, not just this one.
    *
@@ -98,7 +101,8 @@ export default function HomePage({
         {/* Only a CACHED snapshot warrants a banner. Partial match detail is
             normal on a league with hundreds of played matches and a capped
             detail window, and is reported through the coverage badge instead. */}
-        {snapshot?.meta.degradedKind === 'stale-cache' ? (
+        {/* A frozen season is announced once, site-wide, by LiveFeedNotice. */}
+        {snapshot?.meta.degradedKind === 'stale-cache' && !frozenAt() ? (
           <div className="mb-4 rounded-md border border-status-warning/30 bg-status-warning-faint px-4 py-3 text-sm">
             <p className="font-semibold text-status-warning">Showing cached data</p>
             <p className="mt-px text-ink-secondary">{snapshot.meta.degradedReason}</p>
